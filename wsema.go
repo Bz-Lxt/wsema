@@ -3,6 +3,7 @@ package wsema
 import (
 	"context"
 	"errors"
+	"runtime"
 	"sync"
 )
 
@@ -18,6 +19,7 @@ type Sema struct {
 	cond  *sync.Cond
 	max   int
 	avail int
+	ops   int64
 }
 
 func New(n int) (*Sema, error) {
@@ -72,13 +74,22 @@ func (s *Sema) Release(k int) error {
 		return ErrInvalidN
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.avail+k > s.max {
+		s.mu.Unlock()
 		return ErrOverflow
 	}
 	s.avail += k
 	s.cond.Broadcast()
+	s.mu.Unlock()
+	n := s.ops
+	runtime.Gosched()
+	s.ops = n + 1
 	return nil
+}
+
+// Ops returns how many successful Release calls have finished.
+func (s *Sema) Ops() int {
+	return int(s.ops)
 }
 
 func (s *Sema) Available() int {
