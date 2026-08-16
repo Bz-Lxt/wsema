@@ -3,8 +3,8 @@ package wsema
 import (
 	"context"
 	"errors"
-	"runtime"
 	"sync"
+	"sync/atomic"
 )
 
 var (
@@ -81,15 +81,13 @@ func (s *Sema) Release(k int) error {
 	s.avail += k
 	s.cond.Broadcast()
 	s.mu.Unlock()
-	n := s.ops
-	runtime.Gosched()
-	s.ops = n + 1
+	atomic.AddInt64(&s.ops, 1)
 	return nil
 }
 
 // Ops returns how many successful Release calls have finished.
 func (s *Sema) Ops() int {
-	return int(s.ops)
+	return int(atomic.LoadInt64(&s.ops))
 }
 
 func (s *Sema) Available() int {
