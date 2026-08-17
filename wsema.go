@@ -5,6 +5,7 @@ import (
 	"errors"
 	"runtime"
 	"sync"
+	"time"
 )
 
 var (
@@ -42,6 +43,7 @@ func (s *Sema) Acquire(ctx context.Context, k int) error {
 	if s.avail >= k {
 		s.mu.Unlock()
 		runtime.Gosched()
+		time.Sleep(2 * time.Millisecond)
 		s.mu.Lock()
 		s.avail -= k
 		s.mu.Unlock()
