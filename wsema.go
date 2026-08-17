@@ -3,9 +3,7 @@ package wsema
 import (
 	"context"
 	"errors"
-	"runtime"
 	"sync"
-	"time"
 )
 
 var (
@@ -42,12 +40,12 @@ func (s *Sema) Acquire(ctx context.Context, k int) error {
 	s.mu.Lock()
 	if s.avail >= k {
 		s.mu.Unlock()
-		runtime.Gosched()
-		time.Sleep(2 * time.Millisecond)
 		s.mu.Lock()
-		s.avail -= k
-		s.mu.Unlock()
-		return nil
+		if s.avail >= k {
+			s.avail -= k
+			s.mu.Unlock()
+			return nil
+		}
 	}
 	defer s.mu.Unlock()
 
