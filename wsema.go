@@ -3,6 +3,7 @@ package wsema
 import (
 	"context"
 	"errors"
+	"runtime"
 	"sync"
 )
 
@@ -38,12 +39,15 @@ func (s *Sema) Acquire(ctx context.Context, k int) error {
 	}
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
-
 	if s.avail >= k {
+		s.mu.Unlock()
+		runtime.Gosched()
+		s.mu.Lock()
 		s.avail -= k
+		s.mu.Unlock()
 		return nil
 	}
+	defer s.mu.Unlock()
 
 	stop := make(chan struct{})
 	defer close(stop)
