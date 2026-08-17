@@ -90,11 +90,11 @@ func (s *Sema) Available() int {
 var ErrNilSema = errors.New("wsema: nil semaphore")
 
 func (s *Sema) TransferTo(dst *Sema, k int) error {
-	if dst == nil {
-		return ErrNilSema
-	}
 	if err := s.Release(k); err != nil {
 		return err
+	}
+	if dst == nil {
+		return nil
 	}
 	return dst.Acquire(context.Background(), k)
 }
